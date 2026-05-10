@@ -1,0 +1,46 @@
+import geopandas as gpd
+import folium
+
+file = r"C:"YOUR DATA DOWLAND FROM e-prostor"\RPE_SLO_PROSTORSKE_ENOTE_OBCINE_poligon.shp"
+
+gdf = gpd.read_file(file)
+
+# Folium need WGS84
+gdf = gdf.to_crs(epsg=4326)
+
+# color
+gdf["color"] = "lightblue"
+
+#You need brefore check, how is it named
+#check by print(gdf.head())
+#gdf.loc[gdf["NAZIV"] == obcina, "color"] = "red"
+
+# map and layer
+m = folium.Map(
+    location=[46.07, 14.49],
+    zoom_start=8,
+    tiles="CartoDB dark_matter",
+    control_scale=True
+)
+
+geojson_data = gdf.copy()
+for col in geojson_data.columns:
+    if geojson_data[col].dtype.kind == "M":
+        geojson_data[col] = geojson_data[col].astype(str)
+
+folium.GeoJson(
+    geojson_data.to_json(),
+    name="Občine",
+    style_function=lambda feature: {
+        "fillColor": feature["properties"]["color"],
+        "color": "white",
+        "weight": 1,
+        "fillOpacity": 0.7,
+    },
+    tooltip=folium.GeoJsonTooltip(
+        fields=["NAZIV"],
+        aliases=["Občina:"]
+    )
+).add_to(m)
+
+m
